@@ -63,7 +63,7 @@ npx @privateaim/hub-seeder seed-node --node-name my-node
 
 ## Commands
 
-All configuration is provided via environment variables (see [Configuration](#configuration)); the only CLI flag is `--node-name`.
+All configuration is provided via environment variables (see [Configuration](#configuration)); the only CLI flags are `--node-name` and `--node-realm` on `seed-node`, which override `NODE_NAME` / `NODE_REALM`.
 
 | Command | Description |
 |---------|-------------|
@@ -80,6 +80,8 @@ Creates the node (if missing), assigns the default registry, ensures the node ha
 - If Authup stores the client secret hashed or encrypted it cannot be read back, so a new secret is set and the node has to pick up the rotated credential.
 
 Set `ROTATE_CREDENTIALS=true` to replace both instead. This is the recovery path when the credentials on the node side were lost: the Hub only ever stores the public half of the key pair, so a lost private key cannot be recovered — only replaced.
+
+**Node realm.** By default the Hub creates the node in the realm of the client the seeder authenticates as (`REALM`). Set `NODE_REALM` (or `--node-realm`) to an Authup realm **name or id** to create it in another realm instead — e.g. authenticate as `system` in `master` and create node `default-1` in realm `location-1`. A name is resolved to the realm id via Authup; an unknown realm fails the run. The Hub accepts a node's realm only on creation, so with `NODE_REALM` set an existing node is reused only if it is in that realm. If a node with the same name exists only in another realm, the run fails rather than reusing it or creating a second one: delete the node first to recreate it in the requested realm.
 
 ```bash
 HUB_URL=https://hub.example AUTHUP_URL=https://authup.example \
@@ -113,6 +115,7 @@ PROJECT_NAME=my-project \
 | `NODE_URL` | seed-node | Node base URL; used to derive the OAuth redirect URI (`<url>/**`) |
 | `OUTPUT_DIR` | seed-node | Directory for `values.yaml` / `clientSecret` / `private_key.pem` (default `.`) |
 | `ROTATE_CREDENTIALS` | seed-node | Replace the node key pair and OAuth client secret instead of keeping them (default `false`) |
+| `NODE_REALM` | seed-node | Authup realm (name or id) to create the node in (overridden by `--node-realm`); unset = realm of the authenticated client. Unrelated to `REALM` |
 | `PROJECT_NAME` | seed-project **(required)**, seed-node (optional) | Project to create / to assign the node to |
 | `PROJECT_DISPLAY_NAME` | seed-project | Project display name (defaults to `PROJECT_NAME`) |
 
@@ -127,6 +130,9 @@ The core commands are decoupled from the CLI and accept typed options:
 import { seedNodeCommand, seedProjectCommand } from '@privateaim/hub-seeder';
 
 await seedNodeCommand({ nodeName: 'my-node', outputDir: './out' });
+
+// create the node in a specific Authup realm (name or id)
+await seedNodeCommand({ nodeName: 'default-1', outputDir: './out', nodeRealm: 'location-1' });
 
 await seedProjectCommand({ projectName: 'my-project' });
 ```

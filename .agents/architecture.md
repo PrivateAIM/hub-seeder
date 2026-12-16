@@ -51,6 +51,8 @@ This extends to the two **credentials** `seed-node` provisions, which would othe
 
 `ROTATE_CREDENTIALS=true` forces both to be replaced. It is the recovery path for credentials lost on the node side, which cannot be reconstructed from the Hub.
 
+**Node realm.** The Hub accepts a node's `realmId` only on create (unset = the actor's realm) and keeps node names unique per `(name, realmId)`; `externalName` is unique per `(externalName, registryId)`, and create links the default registry. With `NODE_REALM` set, `ensureNode` (`seed-node/node.ts`) reuses only a same-name node in that realm and fails the step when the name exists only in other realms: reusing it would seed the wrong realm, and creating a second node would collide on the derived `externalName`. Without `NODE_REALM` any same-name node is reused. `resolveRealm` (`seed-node/realm.ts`) accepts an id (uuid, `realm.getOne`, 404 falls through) or a name (`realm.getMany`).
+
 ### 2. Step runner with deferred failure
 
 Instead of aborting on the first error, each step is wrapped so a failure is logged (with full request/response detail) and recorded in a `failures[]` list while subsequent steps continue. Steps whose preconditions are unmet are explicitly `skip()`-ped (which also counts as a failure). After all steps run, the command exits with code `1` if `failures.length > 0`. This yields a complete diagnostic picture in one run rather than one-error-at-a-time.
@@ -119,10 +121,11 @@ It throws immediately if `HUB_URL` / `AUTHUP_URL` or `CLIENT_ID` / `CLIENT_SECRE
 
 ```
 Input:
-  └── node name (--node-name | NODE_NAME), NODE_TYPE, NODE_URL, PROJECT_NAME?, OUTPUT_DIR
+  └── node name (--node-name | NODE_NAME), NODE_TYPE, NODE_URL, PROJECT_NAME?, NODE_REALM? (--node-realm), OUTPUT_DIR
 
 Processing (steps):
-  1. Create node (if missing)                       — by name; sets externalName, type
+  0. Resolve node realm (if NODE_REALM given)       — Authup realm name/id → { id, name }
+  1. Create node (if missing)                       — by name (+ realmId when NODE_REALM is set); sets externalName, type, realmId
   2. Assign registry to node                        — default registry "default"
   3. Get node client id                              — polls up to 15× (500ms) for Authup client assignment
   4. Ensure node key pair                            — keeps an existing publicKey; otherwise generates ECDH P-256 and sets it
@@ -158,7 +161,7 @@ Client-credentials OAuth against Authup. The CLI authenticates as a confidential
 
 ## Configuration
 
-All runtime configuration is via environment variables (the CLI exposes only `--node-name` as a flag).
+All runtime configuration is via environment variables (the CLI exposes only `--node-name` and `--node-realm` as flags).
 
 | Variable               | Used by         | Purpose                                                              |
 |------------------------|-----------------|---------------------------------------------------------------------|
@@ -172,5 +175,6 @@ All runtime configuration is via environment variables (the CLI exposes only `--
 | `NODE_URL`             | seed-node       | Node base URL; used to derive the OAuth redirect URI (`<url>/**`)  |
 | `OUTPUT_DIR`           | seed-node       | Directory for `values.yaml` / `clientSecret` / `private_key.pem` (default `.`) |
 | `ROTATE_CREDENTIALS`   | seed-node       | Replace the key pair and OAuth client secret instead of keeping them (default `false`) |
+| `NODE_REALM`           | seed-node       | Authup realm (name or id) to create the node in (overridden by `--node-realm`); unset = actor's realm. Not `REALM` |
 | `PROJECT_NAME`         | seed-project (required), seed-node (optional) | Project to create / to assign the node to        |
 | `PROJECT_DISPLAY_NAME` | seed-project    | Project display name (defaults to `PROJECT_NAME`)                  |

@@ -34,7 +34,7 @@ npm run seed-project
 
 ### Configuration (environment variables)
 
-All runtime config is via env vars; the only CLI flag is `--node-name`. Required for both commands: `HUB_URL`, `AUTHUP_URL`, `CLIENT_ID`, `CLIENT_SECRET`. `seed-node` also uses `NODE_NAME`/`--node-name`, `NODE_TYPE`, `NODE_URL`, `OUTPUT_DIR`, optional `PROJECT_NAME`, and `ROTATE_CREDENTIALS` (re-runs keep the node's key pair and OAuth client secret unless this is set). `seed-project` requires `PROJECT_NAME` (+ optional `PROJECT_DISPLAY_NAME`). See [architecture.md](.agents/architecture.md#configuration) for the full table.
+All runtime config is via env vars; the only CLI flags are `--node-name` and `--node-realm` (overriding `NODE_NAME` / `NODE_REALM`). Required for both commands: `HUB_URL`, `AUTHUP_URL`, `CLIENT_ID`, `CLIENT_SECRET`. `seed-node` also uses `NODE_NAME`/`--node-name`, `NODE_TYPE`, `NODE_URL`, `OUTPUT_DIR`, optional `PROJECT_NAME`, optional `NODE_REALM` (Authup realm name or id the node is created in; distinct from `REALM`, the seeder's own auth realm), and `ROTATE_CREDENTIALS` (re-runs keep the node's key pair and OAuth client secret unless this is set). `seed-project` requires `PROJECT_NAME` (+ optional `PROJECT_DISPLAY_NAME`). See [architecture.md](.agents/architecture.md#configuration) for the full table.
 
 ## Detailed Guides
 

@@ -17,6 +17,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { createAuthenticatedClients, createStepRunner } from '../helpers.ts';
+import { ensureNode } from './node.ts';
+import type { ResolvedRealm } from './realm.ts';
+import { resolveRealm } from './realm.ts';
 
 function sleep(ms: number) {
     return new Promise((resolve) => {
@@ -86,10 +89,17 @@ export interface SeedNodeCommandOptions {
     nodeName: string;
     outputDir: string;
     projectName?: string;
+    /**
+     * Authup realm (id or name) to create the node in. Unset leaves it to the Hub,
+     * which uses the realm of the authenticated client. Not to be confused with
+     * `REALM`, the realm the seeder itself authenticates in.
+     */
+    nodeRealm?: string;
 }
 
 export async function seedNodeCommand(options: SeedNodeCommandOptions) {
     const { nodeName, projectName } = options;
+    const nodeRealm = options.nodeRealm?.trim() || undefined;
     const outputDir = path.isAbsolute(options.outputDir) ?
         options.outputDir :
         path.join(process.cwd(), options.outputDir);
@@ -111,27 +121,31 @@ export async function seedNodeCommand(options: SeedNodeCommandOptions) {
 
     log.info(`Node (seed): ${nodeName}`);
     log.info(`Node type (seed): ${nodeType}`);
+    if (nodeRealm) {
+        log.info(`Node realm (seed): ${nodeRealm}`);
+    }
     if (projectName) {
         log.info(`Project (seed): ${projectName}`);
     }
 
     const externalName = `node_${nodeName.replaceAll(/[^a-zA-Z0-9_-]/g, '_')}`;
-    let node = await step('Create node (if missing)', async () => {
-        const { data: existingNodes } = await client.node.getMany({ filters: { name: [nodeName] } });
-        const existingNode = existingNodes.find((n) => n.name === nodeName);
-        if (existingNode) {
-            log.info(`Node "${nodeName}" already exists (${existingNode.id}).`);
-            return existingNode;
-        }
-        log.info(`Creating node "${nodeName}" (externalName: ${externalName})...`);
-        const { data: createdNode } = await client.node.create({
+    let realm: ResolvedRealm | undefined;
+    if (nodeRealm) {
+        realm = await step('Resolve node realm', async () => {
+            const resolved = await resolveRealm(authupHttp.realm, nodeRealm);
+            log.info(`Resolved node realm "${nodeRealm}" to "${resolved.name}" (${resolved.id}).`);
+            return resolved;
+        });
+    }
+
+    let node = nodeRealm && !realm ?
+        (skip('Create node (if missing)', 'Node realm is unavailable.'), undefined) :
+        await step('Create node (if missing)', async () => ensureNode(client.node, {
             name: nodeName,
             externalName,
             type: nodeType,
-        });
-        log.info(`Created node: ${createdNode.id}`);
-        return createdNode;
-    });
+            realm,
+        }, log));
 
     if (node) {
         node = await step('Assign registry to node', async () => {

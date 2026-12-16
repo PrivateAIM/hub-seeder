@@ -19,9 +19,13 @@ hub-seeder/
 │       ├── index.ts                # Barrel
 │       ├── helpers.ts              # createAuthenticatedClients() + createStepRunner()
 │       ├── seed-node/index.ts      # seedNodeCommand — idempotent node provisioning + file output
+│       ├── seed-node/node.ts       # ensureNode — find-or-create the node (realm-aware)
+│       ├── seed-node/realm.ts      # resolveRealm — Authup realm name/id → { id, name }
 │       └── seed-project/index.ts   # seedProjectCommand — idempotent project creation
 ├── test/
 │   ├── unit/index.spec.ts          # Build-output smoke test
+│   ├── unit/seed-node.spec.ts      # canReuseClientSecret
+│   ├── unit/node-realm.spec.ts     # resolveRealm + ensureNode against fakes
 │   └── vitest.config.ts            # Vitest config (80% coverage thresholds)
 ├── dist/                           # Build output (tsdown) — gitignored
 ├── Dockerfile                      # Multi-stage build; CLI as the image entrypoint
@@ -38,7 +42,7 @@ hub-seeder/
 | `src/index.ts`                    | Library entry; re-exports `seedNodeCommand`, `seedProjectCommand`, and their `*Options` types  |
 | `src/cli/index.ts`                | Executable bin; runs citty `runMain`, disables TLS verification, exits non-zero on failure     |
 | `src/cli/module.ts`               | Defines the root `hub-seeder` command (name/version/description from `package.json`) + subcommands |
-| `src/cli/commands/seed-node.ts`   | citty `seed-node` subcommand; resolves `--node-name`/`NODE_NAME` + env, delegates to `seedNodeCommand` |
+| `src/cli/commands/seed-node.ts`   | citty `seed-node` subcommand; resolves `--node-name`/`NODE_NAME`, `--node-realm`/`NODE_REALM` + env, delegates to `seedNodeCommand` |
 | `src/cli/commands/seed-project.ts`| citty `seed-project` subcommand; resolves env, delegates to `seedProjectCommand`               |
 | `src/commands/helpers.ts`         | `createAuthenticatedClients()` (Hub + Authup clients sharing one auth hook) and `createStepRunner()` |
 | `src/commands/seed-node/index.ts` | Idempotent node provisioning: create node, assign registry, generate keys, set OAuth client, write files |
