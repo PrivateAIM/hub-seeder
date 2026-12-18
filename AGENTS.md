@@ -2,7 +2,7 @@
 
 # @privateaim/hub-seeder — Agent Guide
 
-A one-shot CLI for provisioning **preview and test environments** of the PrivateAIM HUB. It talks to the **Hub** and **Authup** APIs to idempotently create nodes and projects, provision a node's OAuth client, generate its key pair, and write the `values.yaml` / `private_key.pem` files consumed by the `flame-node` Helm chart. Re-runs keep existing credentials rather than rotating them. `sync-node-images` mirrors the images of the released `flame-node` charts into a Harbor (run by the flame-hub chart as a CronJob). Published both as a library (`seedNodeCommand` / `seedProjectCommand`) and as the `hub-seeder` executable.
+A one-shot CLI for provisioning **preview and test environments** of the PrivateAIM HUB. It talks to the **Hub** and **Authup** APIs to idempotently create nodes and projects, provision a node's OAuth client, generate its key pair, and write the `values.yaml` / `private_key.pem` files consumed by the `flame-node` Helm chart. Re-runs keep existing credentials rather than rotating them. `sync-node-images` mirrors the images of the released `flame-node` charts into a Harbor (run by the flame-hub chart as a Helm upgrade hook). Published both as a library (`seedNodeCommand` / `seedProjectCommand`) and as the `hub-seeder` executable.
 
 ## Quick Reference
 
