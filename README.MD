@@ -69,6 +69,7 @@ All configuration is provided via environment variables (see [Configuration](#co
 |---------|-------------|
 | **`seed-node`** 🌐 | Provision a node on the Hub and write credential files for the `flame-node` chart |
 | **`seed-project`** 📁 | Create a project on the Hub (if missing) |
+| **`sync-node-images`** 🪞 | Mirror the images of the released `flame-node` charts into a Harbor |
 
 ### `seed-node`
 
@@ -99,6 +100,22 @@ PROJECT_NAME=my-project \
   hub-seeder seed-project
 ```
 
+### `sync-node-images`
+
+Mirrors every image that a released `flame-node` chart (`ghcr.io/privateaim/charts/flame-node`) lists in its `artifacthub.io/images` annotation, plus the chart itself, into the Harbor project `node-images`, keeping the upstream path (`ghcr.io/privateaim/node-ui` → `node-images/privateaim/node-ui`, `busybox` → `node-images/library/busybox`). That is the layout the Node chart's `values_harbor.yaml` pulls from.
+
+It keeps one Harbor pull replication policy per upstream repository, pinned to exactly the tags in use, and starts it when it is new or changed; Harbor re-runs every policy daily and so retries failures. Policies no chart needs any more are deleted, images never. Only policies with `Managed by hub-seeder sync-node-images` in their description are touched. The project (public) and the registry endpoints `docker-hub` and `ghcr` are created when missing; existing endpoints are used as they are, so credentials (e.g. against the Docker Hub rate limit) can be added in Harbor. The `flame-hub` chart runs it as a CronJob (`nodeImageSync`).
+
+| Variable | Description |
+|----------|-------------|
+| `HARBOR_URL` **(required)** | Harbor base URL, e.g. `https://harbor.example` |
+| `HARBOR_USERNAME` | Harbor system admin (default `admin`) |
+| `HARBOR_PASSWORD` **(required)** | Its password |
+| `NODE_CHART_MIN_VERSION` | Oldest chart version (`x.y.z`) to mirror (default: all) |
+| `DRY_RUN` | `true`: only log what would change |
+
+It does not use the Hub/Authup variables below and verifies Harbor's TLS certificate.
+
 ## Configuration
 
 | Variable | Used by | Description |
@@ -117,7 +134,7 @@ PROJECT_NAME=my-project \
 | `PROJECT_DISPLAY_NAME` | seed-project | Project display name (defaults to `PROJECT_NAME`) |
 
 > [!WARNING]
-> For self-signed preview/test environments the CLI disables TLS certificate verification (`NODE_TLS_REJECT_UNAUTHORIZED=0`). This is intentional for that use case — do not rely on it in production contexts.
+> For self-signed preview/test environments `seed-node` and `seed-project` disable TLS certificate verification (`NODE_TLS_REJECT_UNAUTHORIZED=0`). This is intentional for that use case — do not rely on it in production contexts.
 
 ## Programmatic Usage
 

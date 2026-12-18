@@ -6,3 +6,4 @@
 
 export * from './seed-node/index.ts';
 export * from './seed-project/index.ts';
+export * from './sync-node-images/index.ts';
