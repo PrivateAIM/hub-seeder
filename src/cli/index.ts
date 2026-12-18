@@ -9,8 +9,6 @@
 import { runMain } from 'citty';
 import { createCLIEntryPointCommand } from './module.ts';
 
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-
 Promise.resolve()
     .then(() => createCLIEntryPointCommand())
     .then((command) => runMain(command))

@@ -17,6 +17,9 @@ export function defineCLISeedNodeCommand() {
             },
         },
         async run({ args }) {
+            // Self-signed preview/test environments: no TLS verification for the Hub and Authup.
+            process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
+
             const nodeName = args['node-name'] ?? process.env.NODE_NAME;
             if (!nodeName) {
                 throw new Error('Node name is required. Pass --node-name or set NODE_NAME.');

@@ -143,6 +143,23 @@ Process:  1. Create project (if missing) — by name; displayName defaults to na
 Output:   none (resource created on the Hub)
 ```
 
+### `sync-node-images`
+
+No Hub/Authup client and no step runner: it talks to Harbor (`harbor.ts`, basic auth) and anonymously to ghcr.io (`registry.ts`), both with `fetch`. Project (`node-images`), chart (`ghcr.io/privateaim/charts/flame-node`), registry endpoints and the Harbor replication schedule are constants in `sync-node-images/index.ts`. The core function returns `{ repositories, errors }`; the CLI adapter exits `1` on errors.
+
+```
+Input:    HARBOR_URL, HARBOR_USERNAME, HARBOR_PASSWORD, NODE_CHART_MIN_VERSION, DRY_RUN
+Read:     released chart versions (x.y.z) → artifacthub.io/images annotation of each
+          (nothing to do while no version has one)
+Process:  1. Create project (if missing, public)
+          2. Create registry endpoints (if missing; existing ones by name are used as they are)
+          3. Create/update one replication policy per upstream repository (exact tag filter,
+             scheduled trigger) and start new or changed ones
+          4. Delete managed policies no chart needs
+```
+
+Policies are owned via `NODE_IMAGE_SYNC_MARKER` in their description.
+
 ## Error Handling
 
 - **Per-step**: caught by the step runner, logged in detail via `logStepError`, recorded in `failures`. Execution continues.
@@ -154,7 +171,7 @@ Output:   none (resource created on the Hub)
 
 Client-credentials OAuth against Authup. The CLI authenticates as a confidential client (`CLIENT_ID`/`CLIENT_SECRET`) in a realm (`REALM`, default `master`); the resulting token is injected into both the Hub and Authup HTTP clients by the shared auth hook. `seed-node` additionally **provisions** the per-node OAuth client on Authup (reusing or issuing its secret and setting its redirect URI).
 
-> **TLS note:** `src/cli/index.ts` sets `NODE_TLS_REJECT_UNAUTHORIZED = '0'`, disabling certificate verification. This is intentional for self-signed preview/test environments and is a deliberate constraint of this tool — do not rely on it in production contexts.
+> **TLS note:** the `seed-node` and `seed-project` CLI commands set `NODE_TLS_REJECT_UNAUTHORIZED = '0'`, disabling certificate verification. `sync-node-images` does not. This is intentional for self-signed preview/test environments and is a deliberate constraint of this tool — do not rely on it in production contexts.
 
 ## Configuration
 

@@ -9,6 +9,7 @@ import pkg from '../../package.json' with { type: 'json' };
 import {
     defineCLISeedNodeCommand,
     defineCLISeedProjectCommand,
+    defineCLISyncNodeImagesCommand,
 } from './commands/index.ts';
 
 export async function createCLIEntryPointCommand() {
@@ -21,6 +22,7 @@ export async function createCLIEntryPointCommand() {
         subCommands: {
             'seed-node': defineCLISeedNodeCommand(),
             'seed-project': defineCLISeedProjectCommand(),
+            'sync-node-images': defineCLISyncNodeImagesCommand(),
         },
     });
 }

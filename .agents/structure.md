@@ -14,14 +14,21 @@ hub-seeder/
 │   │   └── commands/
 │   │       ├── index.ts            # Barrel
 │   │       ├── seed-node.ts        # `seed-node` subcommand — resolves args/env → seedNodeCommand
-│   │       └── seed-project.ts     # `seed-project` subcommand — resolves env → seedProjectCommand
+│   │       ├── seed-project.ts     # `seed-project` subcommand — resolves env → seedProjectCommand
+│   │       └── sync-node-images.ts # `sync-node-images` subcommand — resolves env → syncNodeImagesCommand
 │   └── commands/                   # Core business logic (no CLI/citty imports)
 │       ├── index.ts                # Barrel
 │       ├── helpers.ts              # createAuthenticatedClients() + createStepRunner()
 │       ├── seed-node/index.ts      # seedNodeCommand — idempotent node provisioning + file output
-│       └── seed-project/index.ts   # seedProjectCommand — idempotent project creation
+│       ├── seed-project/index.ts   # seedProjectCommand — idempotent project creation
+│       └── sync-node-images/       # syncNodeImagesCommand — Harbor replication of the flame-node chart images
+│           ├── index.ts            # read chart image lists, reconcile project/endpoints/policies
+│           ├── harbor.ts           # minimal Harbor API v2.0 client
+│           ├── registry.ts         # anonymous OCI registry reader (tags, chart annotations)
+│           └── images.ts           # image reference parsing, tag filters, policy names
 ├── test/
 │   ├── unit/index.spec.ts          # Build-output smoke test
+│   ├── unit/sync-node-images.spec.ts # sync-node-images against a fake Harbor + OCI registry
 │   └── vitest.config.ts            # Vitest config (80% coverage thresholds)
 ├── dist/                           # Build output (tsdown) — gitignored
 ├── Dockerfile                      # Multi-stage build; CLI as the image entrypoint
@@ -36,7 +43,7 @@ hub-seeder/
 | Module                            | Purpose                                                                                       |
 |-----------------------------------|-----------------------------------------------------------------------------------------------|
 | `src/index.ts`                    | Library entry; re-exports `seedNodeCommand`, `seedProjectCommand`, and their `*Options` types  |
-| `src/cli/index.ts`                | Executable bin; runs citty `runMain`, disables TLS verification, exits non-zero on failure     |
+| `src/cli/index.ts`                | Executable bin; runs citty `runMain`, exits non-zero on failure                                |
 | `src/cli/module.ts`               | Defines the root `hub-seeder` command (name/version/description from `package.json`) + subcommands |
 | `src/cli/commands/seed-node.ts`   | citty `seed-node` subcommand; resolves `--node-name`/`NODE_NAME` + env, delegates to `seedNodeCommand` |
 | `src/cli/commands/seed-project.ts`| citty `seed-project` subcommand; resolves env, delegates to `seedProjectCommand`               |
